@@ -1,5 +1,5 @@
 **
-!requirements.txt
+!requirements-demo.txt
 !config/__init__.py
 !config/categories.py
 !config/model_manifest.json

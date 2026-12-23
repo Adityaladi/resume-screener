@@ -4,9 +4,9 @@ ENV PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 PIP_DISABLE_PIP_VERSION_CHECK=1
     PIP_DEFAULT_TIMEOUT=120 SCREENER_RUNTIME_DIR=/opt/runtime \
     OMP_NUM_THREADS=1 MKL_NUM_THREADS=1 OPENBLAS_NUM_THREADS=1
 RUN useradd -m -u 1000 viewer
-COPY requirements.txt ./
+COPY requirements-demo.txt ./
 RUN pip install --no-cache-dir --index-url https://download.pytorch.org/whl/cpu torch==2.3.0+cpu
-RUN pip install --no-cache-dir -r requirements.txt && pip check
+RUN pip install --no-cache-dir -r requirements-demo.txt && pip check
 
 FROM dependencies AS demo
 COPY config/ config/

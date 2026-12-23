@@ -17,7 +17,7 @@ def main() -> int:
     mode.add_argument(
         "--nlp-only",
         action="store_true",
-        help="Check installed spaCy and prepare NLTK only",
+        help="Check the installed spaCy English pipeline offline",
     )
     mode.add_argument(
         "--fetch", action="store_true", help="Install the pinned Space pair and MPNet"
@@ -37,16 +37,16 @@ def main() -> int:
     try:
         if args.matching_only:
             install(None, args.weights, matching_only=True)
-            prepare_nlp(fetch=True)
+            prepare_nlp()
             print("Verified MPNet and NLP. Classification unavailable.")
             return 0
         if args.nlp_only:
-            prepare_nlp(fetch=True)
-            print("Verified spaCy and NLTK.")
+            prepare_nlp()
+            print("Verified spaCy English.")
             return 0
         if not args.verify:
             install(args.from_local, args.weights)
-            prepare_nlp(fetch=True)
+            prepare_nlp()
         from utils.screener import _load_models
 
         runtime = _load_models()
@@ -61,7 +61,7 @@ def main() -> int:
         )
     except (OSError, RuntimeError, ValueError) as exc:
         parser.exit(
-            1, f"Runtime unavailable: {exc}. Check requirements and run --fetch.\n"
+            1, f"Runtime unavailable: {exc}. Check requirements and runtime profile.\n"
         )
     return 0
 

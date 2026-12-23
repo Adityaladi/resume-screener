@@ -29,7 +29,9 @@ $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = $env:OPENBLAS_NUM_THREADS = '1'
 & $py -B scripts/ci_check_results.py fast ../fast.xml
 ```
 
-Preparation needs network access to the pinned NLP resources and public model. `--weights PATH` can supply an existing verified safetensors file alongside `--matching-only`. Use `--nlp-only` instead for unit tests alone. The fast suite expects eight model-specific skips. Direct dependencies are pinned; transitive resolution can change.
+After dependency installation, matching preparation downloads only the pinned public MPNet files. `--weights PATH` can supply an existing verified safetensors file alongside `--matching-only`. For unit tests alone, `--nlp-only` checks the installed spaCy English pipeline offline. No NLTK corpus is needed. The fast suite expects eight model-specific skips. Direct dependencies are pinned; transitive resolution can change.
+
+The private GitHub workflow runs manually on `main` after a zero-cost quota check. It runs the CPU fast suite and checks the exact skip set. Docker installs only `requirements-demo.txt`; the local application adds dependencies via `requirements.txt`.
 
 ### Optional complete local application
 
@@ -65,6 +67,6 @@ After owner approval only, create a **private Docker Space** on free CPU, config
 
 ## Rights and publication
 
-Retain [the MIT adaptation notice](NOTICE.txt). No blanket project license is asserted. Confirm source ownership, dependency licenses, notices, advisories and hosting rights before publication. [MPNet](https://huggingface.co/sentence-transformers/all-mpnet-base-v2), [spaCy English](https://spacy.io/models/en) and [NLTK data](https://github.com/nltk/nltk_data) are separate upstream resources. Build layers contain downloaded assets; do not distribute the image without separate review.
+Retain [the MIT adaptation notice](NOTICE.txt). No blanket project license is asserted. Confirm source ownership, dependency licenses, notices, advisories and hosting rights before publication. [MPNet](https://huggingface.co/sentence-transformers/all-mpnet-base-v2) and [spaCy English](https://spacy.io/models/en) are separate upstream resources. Build layers contain downloaded assets; do not distribute the image without separate review.
 
 Publish only a reviewed copy of the verified file list into a new, empty repository after approval. Check file hashes, scan for secrets, inspect staged paths and diffs, and verify the intended remote and visibility before the first commit and push. Keep environments, runtime assets and generated outputs outside that copy. Hosted checks and Space operation require separate verification.

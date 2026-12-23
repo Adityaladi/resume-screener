@@ -8,7 +8,6 @@ import shutil
 import stat
 import tempfile
 from pathlib import Path
-from zipfile import ZipFile
 
 import joblib
 import requests
@@ -19,7 +18,7 @@ MANIFEST = json.loads(
 )
 PAIR = MANIFEST["pair"]
 MPNET = MANIFEST["mpnet"]
-HELP = "Run python scripts/prepare_runtime.py --fetch in a fresh SCREENER_RUNTIME_DIR."
+HELP = "Check SCREENER_RUNTIME_DIR and scripts/prepare_runtime.py for the selected profile."
 
 
 def _plain(path: Path) -> None:
@@ -79,31 +78,10 @@ def _verify(path: Path, digest: str) -> None:
         raise RuntimeError(f"SHA-256 mismatch: {path.name}. {HELP}")
 
 
-def prepare_nlp(fetch: bool = False) -> None:
+def prepare_nlp() -> None:
     from utils.preprocessor import _get_nlp
 
     _get_nlp()
-    spec = MANIFEST["stopwords"]
-    directory = runtime_root() / ("nlp-" + spec["revision"])
-    path = directory / "corpora/stopwords.zip"
-    if fetch and not directory.exists():
-        directory.parent.mkdir(parents=True, exist_ok=True)
-        with tempfile.TemporaryDirectory(dir=directory.parent) as tmp:
-            stage = Path(tmp) / "nlp"
-            (stage / "corpora").mkdir(parents=True)
-            archive = stage / "corpora/stopwords.zip"
-            download(
-                f"https://raw.githubusercontent.com/nltk/nltk_data/{spec['revision']}/packages/corpora/stopwords.zip",
-                archive,
-            )
-            _verify(archive, spec["sha256"])
-            _publish(stage, directory)
-    for entry in (directory, path.parent):
-        _plain(entry)
-    _verify(path, spec["sha256"])
-    with ZipFile(path) as corpus:
-        if not corpus.read("stopwords/english").strip():
-            raise RuntimeError("Missing English stopwords.")
 
 
 def read_pair(source: Path) -> dict[str, bytes]:

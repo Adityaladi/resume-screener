@@ -188,29 +188,17 @@ def test_fetch_only_pinned_sources_and_cold_load(tiny, monkeypatch):
     assert assets.load_pair(assets.bundle_dir()) == (b"classifier", b"encoder")
 
 
-def test_nlp_only_install_offline_reuse_and_corruption(root, monkeypatch):
-    from io import BytesIO
-    from zipfile import ZipFile
-
+def test_nlp_only_uses_installed_spacy_without_corpus(root, monkeypatch):
+    import sys
+    from scripts import prepare_runtime
     from utils import runtime_assets as assets
 
-    stream = BytesIO()
-    with ZipFile(stream, "w") as archive:
-        archive.writestr("stopwords/english", "the\nand\n")
-    content = stream.getvalue()
-    monkeypatch.setitem(
-        assets.MANIFEST["stopwords"], "sha256", sha256(content).hexdigest()
-    )
-    fetch = Mock(side_effect=lambda url, path: path.write_bytes(content))
-    monkeypatch.setattr(assets, "download", fetch)
-    assets.prepare_nlp(fetch=True)
+    monkeypatch.setattr(assets, "download", Mock(side_effect=AssertionError("network")))
+    monkeypatch.setattr(sys, "argv", ["prepare_runtime.py", "--nlp-only"])
+    assert prepare_runtime.main() == 0
     assets.prepare_nlp()
-    assert not assets.bundle_dir().exists()
-    assert fetch.call_count == 1
-    next(root.rglob("stopwords.zip")).write_bytes(b"corrupt")
-    with pytest.raises(RuntimeError, match="SHA-256"):
-        assets.prepare_nlp()
-    assert fetch.call_count == 1
+    assert not list(root.iterdir())
+    assert "stopwords" not in assets.MANIFEST
 
 
 def test_offline_verify_never_fetches_missing_mpnet(tiny, monkeypatch):
