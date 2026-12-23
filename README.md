@@ -31,7 +31,7 @@ $env:OMP_NUM_THREADS = $env:MKL_NUM_THREADS = $env:OPENBLAS_NUM_THREADS = '1'
 
 After dependency installation, matching preparation downloads only the pinned public MPNet files. `--weights PATH` can supply an existing verified safetensors file alongside `--matching-only`. For unit tests alone, `--nlp-only` checks the installed spaCy English pipeline offline. No NLTK corpus is needed. The fast suite expects eight model-specific skips. Direct dependencies are pinned; transitive resolution can change.
 
-The private GitHub workflow runs manually on `main` after a zero-cost quota check. It runs the CPU fast suite and checks the exact skip set. Docker installs only `requirements-demo.txt`; the local application adds dependencies via `requirements.txt`.
+The private GitHub workflow runs manually on `main` after a zero-cost quota check. It runs the CPU fast suite and checks the exact skip set. The Docker demo uses `requirements-demo.txt` and a patched CPU inference stack. The local application uses `requirements.txt` to preserve compatibility with its separately authorized classifier. Both include `requirements-common.txt`. Keep the local application and its older dependencies isolated from untrusted data and traffic.
 
 ### Optional complete local application
 

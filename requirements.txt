@@ -1,4 +1,10 @@
--r requirements-demo.txt
+-r requirements-common.txt
+# Preserve the separately validated local classifier environment.
+scikit-learn==1.4.2
+torch==2.3.0+cpu
+sentence-transformers==3.0.0
+transformers==4.41.2
+tokenizers==0.19.1
 
 # Data processing
 pandas==2.2.2
