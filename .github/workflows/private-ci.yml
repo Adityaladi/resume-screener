@@ -1,0 +1,38 @@
+name: Private matching checks
+
+# Dispatch only after confirming included minutes and a hard zero-cost limit.
+on: workflow_dispatch
+
+permissions:
+  contents: read
+
+jobs:
+  fast:
+    if: github.event.repository.private && github.repository == 'Adityaladi/resume-screener' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      HF_HUB_OFFLINE: "1"
+      TRANSFORMERS_OFFLINE: "1"
+      OMP_NUM_THREADS: "1"
+      MKL_NUM_THREADS: "1"
+      OPENBLAS_NUM_THREADS: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.11"
+      - name: Install CPU dependencies
+        run: |
+          python -m pip install torch==2.3.0+cpu --index-url https://download.pytorch.org/whl/cpu
+          python -m pip install -r requirements.txt -r requirements-test.txt -r requirements-browser.txt
+          python -m pip check
+      - name: Run without a classifier
+        run: |
+          export SCREENER_RUNTIME_DIR="$RUNNER_TEMP/matching"
+          python scripts/prepare_runtime.py --nlp-only
+          python -m pytest -p no:cacheprovider tests --junitxml="$RUNNER_TEMP/fast.xml"
+          python scripts/ci_check_results.py fast "$RUNNER_TEMP/fast.xml"
