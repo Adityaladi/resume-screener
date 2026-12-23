@@ -1,0 +1,4 @@
+playwright==1.66.1
+reportlab==4.2.5
+# Keep ReportLab's optional browser-test environment compatible with Requests.
+chardet==5.2.0

@@ -1,0 +1,15 @@
+**
+!requirements.txt
+!config/__init__.py
+!config/categories.py
+!config/model_manifest.json
+!scripts/prepare_runtime.py
+!utils/__init__.py
+!utils/runtime_assets.py
+!utils/screener.py
+!utils/keywords.py
+!utils/preprocessor.py
+!utils/evidence.py
+!NOTICE.txt
+!app/__init__.py
+!app/demo.py

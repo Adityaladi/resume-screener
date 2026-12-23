@@ -1,0 +1,224 @@
+openapi: 3.0.3
+info:
+  title: AI Resume Screener
+  version: 1.0.0
+  description: Local CPU screening and wording review. Use synthetic inputs.
+servers:
+  - url: http://127.0.0.1:5000
+security:
+  - ApiKeyAuth: []
+paths:
+  /health:
+    get:
+      summary: Process liveness without warm-up
+      security: []
+      responses:
+        '200':
+          description: Process alive
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, model]
+                properties:
+                  status: {type: string, enum: [ok]}
+                  model: {type: string, enum: [loaded, not loaded]}
+                  model_info: {type: object}
+  /ready:
+    get:
+      summary: Verify and warm the inference bundle
+      security: []
+      responses:
+        '200':
+          description: Ready for inference
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [status, n_classes]
+                properties:
+                  status: {type: string, enum: [ready]}
+                  n_classes: {type: integer, example: 15}
+        '503': {$ref: '#/components/responses/Unavailable'}
+  /monitoring/drift:
+    get:
+      summary: Compare worker predictions with a compatible baseline
+      responses:
+        '200':
+          description: Prediction distribution report
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status: {type: string, enum: [green, yellow, red]}
+                  psi: {type: number}
+                  n_predictions: {type: integer}
+                  recommendation: {type: string}
+        '503': {$ref: '#/components/responses/Unavailable'}
+        default: {$ref: '#/components/responses/Error'}
+  /predict:
+    post:
+      summary: Suggest one role by SVC vote
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: {$ref: '#/components/schemas/Text'}
+          multipart/form-data:
+            schema: {$ref: '#/components/schemas/Pdf'}
+      responses:
+        '200':
+          description: Probability estimates may rank a different role first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [predicted_role, confidence, top_3]
+                properties:
+                  predicted_role: {type: string}
+                  confidence: {$ref: '#/components/schemas/Percent'}
+                  warning: {type: string}
+                  top_3:
+                    type: array
+                    items:
+                      type: object
+                      required: [role, confidence]
+                      properties:
+                        role: {type: string}
+                        confidence: {$ref: '#/components/schemas/Percent'}
+        default: {$ref: '#/components/responses/Error'}
+  /match:
+    post:
+      summary: Compare wording with MPNet and optionally review requirements
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Text'}
+                - {$ref: '#/components/schemas/MatchOptions'}
+          multipart/form-data:
+            schema:
+              allOf:
+                - {$ref: '#/components/schemas/Pdf'}
+                - {$ref: '#/components/schemas/MatchOptions'}
+      responses:
+        '200':
+          description: Evidence does not affect the similarity score
+          content:
+            application/json:
+              schema: {$ref: '#/components/schemas/MatchResponse'}
+        default: {$ref: '#/components/responses/Error'}
+  /batch:
+    post:
+      summary: Screen one ZIP or repeated PDF files
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [job_description]
+              oneOf:
+                - required: [zip_file]
+                - required: [files]
+              properties:
+                job_description: {$ref: '#/components/schemas/Job'}
+                zip_file: {type: string, format: binary}
+                files:
+                  type: array
+                  maxItems: 50
+                  minItems: 1
+                  items: {type: string, format: binary}
+      responses:
+        '200':
+          description: Inspect each row for parse failure
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [successful, failed, results, sorted_by_score]
+                properties:
+                  successful: {type: integer}
+                  failed: {type: integer}
+                  results: {$ref: '#/components/schemas/Rows'}
+                  sorted_by_score: {$ref: '#/components/schemas/Rows'}
+        default: {$ref: '#/components/responses/Error'}
+components:
+  securitySchemes:
+    ApiKeyAuth: {type: apiKey, in: header, name: X-API-Key}
+  schemas:
+    Text:
+      type: object
+      required: [resume_text]
+      properties:
+        resume_text: {type: string, minLength: 1, maxLength: 500000}
+    Pdf:
+      type: object
+      required: [file]
+      properties:
+        file: {type: string, format: binary, description: Text-based PDF up to 50 pages}
+    Job: {type: string, minLength: 1, maxLength: 100000}
+    Percent: {type: string, example: '68.6%'}
+    MatchOptions:
+      type: object
+      required: [job_description]
+      properties:
+        job_description: {$ref: '#/components/schemas/Job'}
+        include_evidence:
+          type: boolean
+          default: false
+          description: One English task per line. Use lowercase true or false for multipart.
+    MatchResponse:
+      type: object
+      required: [score, matching_keywords, missing_keywords, recommendation]
+      properties:
+        score: {$ref: '#/components/schemas/Percent'}
+        matching_keywords: {type: array, items: {type: string}}
+        missing_keywords: {type: array, items: {type: string}}
+        recommendation: {type: string}
+        requirements:
+          type: array
+          maxItems: 12
+          description: Opt-in excerpts may contain personal data. Unicode offsets refer to trimmed submitted or extracted text.
+          items:
+            type: object
+            required: [requirement, status, evidence, start, end]
+            properties:
+              requirement: {type: string}
+              status:
+                type: string
+                enum: [evidenced, partially evidenced, insufficient evidence]
+                description: Partial indicates shorter or missing tenure. Insufficient returns null excerpt and offsets.
+              evidence: {type: string, nullable: true, maxLength: 400}
+              start: {type: integer, minimum: 0, nullable: true, description: Inclusive}
+              end: {type: integer, minimum: 0, nullable: true, description: Exclusive}
+    Rows:
+      type: array
+      items:
+        type: object
+        required: [filename, predicted_role, match_score, status, error]
+        properties:
+          filename: {type: string}
+          predicted_role: {type: string, nullable: true}
+          match_score: {type: number, minimum: 0, maximum: 100, nullable: true}
+          status: {type: string, enum: [Success, Failed to parse]}
+          error: {type: string, nullable: true}
+  responses:
+    Unavailable:
+      description: Inference unavailable or insufficient monitoring data
+      content:
+        application/json:
+          schema: {type: object, properties: {status: {type: string}, error: {type: string}}}
+    Error:
+      description: 400 invalid input, 401 unauthorized, 413 oversized, 429 rate limited, 500 unexpected error, 503 unavailable or 504 timeout
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error: {type: string}
+              message: {type: string}
+              retry_after: {type: integer}
